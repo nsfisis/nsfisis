@@ -66,20 +66,26 @@ c(50, 50, 44, [255, 165, 0])
   ly = 50 - 45 * Math.cos(u)
   l(ly, lx, 50, 50, C1, 1)
 end
-10.times do |dy|
-  10.times do |dx|
-    x = dx * 10
-    y = dy * 10
-    next if x < 50
-    next if (x - 45)**2 + (y - 45)**2 > 55**2
-    next if rand < 0.5
-    c = [[255, 165, 0], [255, 140, 0], [255, 215, 0], [255, 205, 114],
-         [255, 210, 127], [255, 192, 76], [255, 169, 12], [255, 228, 178]].sample
-    r(x, y, 10, 10, c, 0.75)
+
+B = I.map(&:dup)
+
+def frame(f)
+  I.replace(B.map(&:dup))
+  10.times do |dy|
+    10.times do |dx|
+      x = dx * 10
+      y = dy * 10
+      next if x < 50
+      next if (x - 45)**2 + (y - 45)**2 > 55**2
+      next if rand < 0.167 * f
+      c = [[255, 165, 0], [255, 140, 0], [255, 215, 0], [255, 205, 114],
+           [255, 210, 127], [255, 192, 76], [255, 169, 12], [255, 228, 178]].sample
+      r(x, y, 10, 10, c, 0.9 - f * 0.05)
+    end
   end
+  r(30, 35, 6, 25, C0)
+  r(64, 35, 6, 25, C0)
 end
-r(30, 35, 6, 25, C0)
-r(64, 35, 6, 25, C0)
 
 def kitty?
   require "io/console"
@@ -94,15 +100,32 @@ def kitty?
   end
 end
 
-if $stdout.tty? && kitty?
-  p = [I.flatten.pack("C*")].pack("m0")
-  n = p.bytesize.fdiv(4096).ceil
+def g(k, d)
+  n = d.bytesize.fdiv(4096).ceil
   n.times do |i|
-    k = i == 0 ? "a=T,f=24,s=#{W},v=#{H},q=2," : ""
-    print "\e_G#{k}m=#{i < n - 1 ? 1 : 0};#{p[i * 4096, 4096]}\e\\"
+    print "\e_G#{i == 0 ? k : k[/a=f,/]}q=2,m=#{i < n - 1 ? 1 : 0};#{d[i * 4096, 4096]}\e\\"
   end
+end
+
+if $stdout.tty? && kitty?
+  id = Random.new.rand(1..0xffffffff)
+  4.times do |n|
+    4.times do |f|
+      frame(f)
+      d = [I.flatten.pack("C*")].pack("m0")
+      z = f == 3 ? 800 : 67
+      if n == 0 && f == 0
+        g("a=T,i=#{id},f=24,s=#{W},v=#{H},", d)
+        print "\e_Ga=a,i=#{id},r=1,z=#{z},q=2\e\\"
+      else
+        g("a=f,i=#{id},f=24,s=#{W},v=#{H},z=#{z},", d)
+      end
+    end
+  end
+  print "\e_Ga=a,i=#{id},s=3,v=1,q=2\e\\"
   puts
 else
+  frame(3)
   puts "P3"
   puts "#{W} #{H}"
   puts "255"
