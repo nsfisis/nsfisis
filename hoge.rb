@@ -5,6 +5,10 @@ C1 = [255] * 3
 
 I = Array.new(H) { Array.new(W) { C1.dup } }
 
+S = [W, H].min / 100.0
+OX = (W - 100 * S) / 2
+OY = (H - 100 * S) / 2
+
 def p(y, x, c, a = 1.0)
   y, x = y.to_i, x.to_i
   return if x < 0 || x >= W || y < 0 || y >= H || a <= 0
@@ -12,16 +16,17 @@ def p(y, x, c, a = 1.0)
 end
 
 def c(cx, cy, r, c)
-  (2*r).times do |dy|
-    (2*r).times do |dx|
-      y = cy + dy - r
-      x = cx + dx - r
+  cx, cy, r = OX + cx * S, OY + cy * S, r * S
+  ((cy - r).floor...(cy + r).ceil).each do |y|
+    ((cx - r).floor...(cx + r).ceil).each do |x|
       p(y, x, c) if (x-cx)**2 + (y-cy)**2 <= r**2
     end
   end
 end
 
 def l(y0, x0, y1, x1, c, w)
+  y0, x0, y1, x1, w = OY + y0 * S, OX + x0 * S, OY + y1 * S, OX + x1 * S, w * S
+  k = w.ceil
   dy = y1 - y0
   dx = x1 - x0
   l = Math.hypot(dx, dy)
@@ -31,8 +36,8 @@ def l(y0, x0, y1, x1, c, w)
     t = i.to_f / s
     cy = y0 + dy * t
     cx = x0 + dx * t
-    (-w..w).each do |oy|
-      (-w..w).each do |ox|
+    (-k..k).each do |oy|
+      (-k..k).each do |ox|
         p(cy + oy, cx + ox, c) if ox**2 + oy**2 <= w**2
       end
     end
@@ -40,30 +45,32 @@ def l(y0, x0, y1, x1, c, w)
 end
 
 def r(x, y, w, h, c, a = 1)
-  h.times do |dy|
-    w.times do |dx|
-      p(y + dy, x + dx, c, a)
+  x0, x1 = (OX + x * S).round, (OX + (x + w) * S).round
+  y0, y1 = (OY + y * S).round, (OY + (y + h) * S).round
+  (y0...y1).each do |py|
+    (x0...x1).each do |px|
+      p(py, px, c, a)
     end
   end
 end
 
 srand(42)
 
-c(H/2, W/2, 50, [255, 165, 0])
-c(H/2, W/2, 47, C1)
-c(H/2, W/2, 44, [255, 165, 0])
+c(50, 50, 50, [255, 165, 0])
+c(50, 50, 47, C1)
+c(50, 50, 44, [255, 165, 0])
 
 10.times do |t|
   u = t * Math::PI / 5
   lx = 50 + 45 * Math.sin(u)
   ly = 50 - 45 * Math.cos(u)
-  l(ly, lx, H/2, W/2, C1, 1)
+  l(ly, lx, 50, 50, C1, 1)
 end
 10.times do |dy|
   10.times do |dx|
     x = dx * 10
     y = dy * 10
-    next if x < W/2
+    next if x < 50
     next if (x - 45)**2 + (y - 45)**2 > 55**2
     next if rand < 0.5
     c = [[255, 165, 0], [255, 140, 0], [255, 215, 0], [255, 205, 114],
