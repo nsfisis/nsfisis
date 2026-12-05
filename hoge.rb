@@ -74,9 +74,32 @@ end
 r(30, 35, 6, 25, C0)
 r(64, 35, 6, 25, C0)
 
-puts "P3"
-puts "#{W} #{H}"
-puts "255"
-I.each do |l|
-  puts l.map { it * " " } * " "
+def kitty?
+  require "io/console"
+  IO.console&.raw do |t|
+    t.write "\e_Gi=31,s=1,v=1,a=q,t=d,f=24;AAAA\e\\\e[c"
+    r = +""
+    until r =~ /\e\[\?[\d;]*c/
+      return false unless t.wait_readable(1)
+      r << t.readpartial(256)
+    end
+    r.include?("\e_Gi=31;OK\e\\")
+  end
+end
+
+if $stdout.tty? && kitty?
+  p = [I.flatten.pack("C*")].pack("m0")
+  n = p.bytesize.fdiv(4096).ceil
+  n.times do |i|
+    k = i == 0 ? "a=T,f=24,s=#{W},v=#{H},q=2," : ""
+    print "\e_G#{k}m=#{i < n - 1 ? 1 : 0};#{p[i * 4096, 4096]}\e\\"
+  end
+  puts
+else
+  puts "P3"
+  puts "#{W} #{H}"
+  puts "255"
+  I.each do |l|
+    puts l.map { it * " " } * " "
+  end
 end
